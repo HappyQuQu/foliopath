@@ -3,14 +3,15 @@
 These instructions apply to `web/` in addition to the repository-level
 `AGENTS.md`.
 
-## Current gate
+## Production UI and delivery gate
 
-- The current directory is an engineering/contract foundation, not an approved
-  product UI.
-- Do not add routes, pages, business features, mock product behavior, or a second
-  API shape until the corresponding slice has passed Backend Ready.
-- A disposable design prototype must remain outside the production import graph
-  and be removed or explicitly promoted through the normal Gate.
+- `web/` is the production React UI. Follow
+  [the frontend architecture](../docs/architecture/frontend.md) and the accepted
+  requirement and Gate for the affected slice.
+- New product routes, behaviors, and states require the corresponding Backend Ready
+  evidence. Keep one API contract and use reviewed domain adapters for production
+  behavior. Keep disposable prototypes outside the production import graph; stable
+  Storybook stories render production components.
 
 ## API boundary
 
@@ -28,16 +29,18 @@ These instructions apply to `web/` in addition to the repository-level
 - Shared primitives belong in `src/components/ui`; cross-feature workflows
   belong in `src/components/patterns`. Add a reviewed variant instead of
   creating a near-duplicate component.
-- Design tokens and theme rules belong in the central style source. Feature code
-  must not invent a second spacing, color, radius, motion, or z-index system.
+- Design tokens and themes live in `src/styles/tokens.css` and `src/styles/themes.css`.
+  Reuse them across features for spacing, color, radius, motion, and z-index.
 - Preserve semantic controls, DOM order, visible focus, keyboard operation,
   reduced motion, and bounded/virtualized large collections.
 
 ## Verification
 
-- Use the Node and npm versions pinned by `.node-version`, `packageManager`, and
-  `package-lock.json`.
-- Run `npm ci`, `npm run generate:check`, `npm run check:types`, and the relevant
-  component/E2E checks once those layers exist.
+- Use the root `.node-version` and the npm version recorded in `package.json`.
+- From `web/`, use `npm ci` to install, then run the relevant checks such as
+  `npm run generate:check`, `npm run check:types`, `npm test`, and `npm run test:e2e`.
+  Follow the root rules for local-only tests and report unavailable checks.
+- For layout changes, verify the breakpoints required by the root instructions,
+  including at least 1920px, and check affected Storybook states where present.
 - Do not bypass peer dependency or audit failures with `--force` or
   `--legacy-peer-deps`.
