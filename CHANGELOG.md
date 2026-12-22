@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/HappyQuQu/foliopath/compare/v1.10.1...v1.11.0) (2026-12-22)
+
+
+### ✨ 新功能
+
+* 重设目录侧栏，支持名称和修改时间排序及可选层级线 ([584eee0](https://github.com/HappyQuQu/foliopath/commit/584eee0dc852a6e91781b426e58a6aa162be41f1))
+
 ## [1.10.1](https://github.com/HappyQuQu/foliopath/compare/v1.10.0...v1.10.1) (2026-11-11)
 
 
