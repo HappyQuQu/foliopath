@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/HappyQuQu/foliopath/compare/v1.11.0...v1.11.1) (2026-12-22)
+
+
+### 🐛 修复
+
+* 加速扫描收尾并保持浏览列表滚动位置 ([0cc24d1](https://github.com/HappyQuQu/foliopath/commit/0cc24d1e633d49635408c3b9f0eca59064890f31))
+
 ## [1.11.0](https://github.com/HappyQuQu/foliopath/compare/v1.10.1...v1.11.0) (2026-12-22)
 
 
