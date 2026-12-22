@@ -1,4 +1,5 @@
 import { AssetDeletionAction, useDeletionFlow, useDeletionSelection } from "../../deletion";
+import { ApiError } from "../../../lib/api/errors";
 import { AssetExifPanel } from "../../media";
 import {
   ArrowClockwise,
@@ -260,6 +261,10 @@ export function BrowsePage({
     [locale, previewAsset, t],
   );
   const currentLibrary = libraryQuery.data?.library;
+  const locationAvailable = currentLibrary && (!directoryId || directoryQuery.data) &&
+    [libraryQuery.error, directoryQuery.error].every(error =>
+      !error || (error instanceof ApiError && (error.status === 0 || error.status >= 500)),
+    );
   const archiveProblem = archiveStatusMessages(directoryQuery.data?.archiveStatus);
   const breadcrumbs: Breadcrumb[] = directoryQuery.data?.breadcrumbs ?? [];
   const selectedPathIds = useMemo(
@@ -558,8 +563,7 @@ export function BrowsePage({
                 }}
               />
             )}
-            {libraryQuery.isSuccess &&
-              (!directoryId || directoryQuery.isSuccess) && (
+            {locationAvailable && (
                 <>
                   {(childrenQuery.isPending ||
                     childrenQuery.isError ||

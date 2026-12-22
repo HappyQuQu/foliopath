@@ -539,6 +539,29 @@ func (s *Store) CommitDirectoryReconcile(
 	return committed, err
 }
 
+// A queued watch may outlive the directory removed by a successful full scan.
+// Missing on disk alone never authorizes removing an indexed subtree.
+func (s *Store) CompleteMissingDirectoryReconcile(ctx context.Context, job scanner.ReconcileJob) error {
+	return s.withWriteTx(ctx, func(tx *sql.Tx) error {
+		current, err := getRunningReconcileTx(ctx, tx, job)
+		if err != nil {
+			return err
+		}
+		var indexed bool
+		if err := tx.QueryRowContext(ctx, `
+			SELECT EXISTS(SELECT 1 FROM directories
+			WHERE library_id = ? AND relative_path = ? AND trash_entry_id IS NULL)`,
+			current.LibraryID, current.RelativeDirectory).Scan(&indexed); err != nil {
+			return fmt.Errorf("check missing reconciliation target: %w", err)
+		}
+		if indexed {
+			return scanner.ErrPartialTreeUnreadable
+		}
+		_, err = completeReconcileTx(ctx, tx, current, s.nowMS())
+		return err
+	})
+}
+
 func completeReconcileTx(ctx context.Context, tx *sql.Tx, current scanner.ReconcileJob, now int64) (bool, error) {
 	if current.RequestedRevision == *current.ClaimedRevision {
 		result, err := tx.ExecContext(ctx, `

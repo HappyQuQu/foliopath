@@ -22,10 +22,11 @@ const (
 )
 
 var (
-	ErrInvalidReconcileTarget = errors.New("invalid reconciliation target")
-	ErrReconcileNotFound      = errors.New("reconciliation job not found")
-	ErrReconcileNotActive     = errors.New("reconciliation job is not active")
-	ErrReconcileCapacity      = errors.New("reconciliation admission capacity reached")
+	ErrReconcileDirectoryMissing = errors.New("reconciliation directory missing")
+	ErrInvalidReconcileTarget    = errors.New("invalid reconciliation target")
+	ErrReconcileNotFound         = errors.New("reconciliation job not found")
+	ErrReconcileNotActive        = errors.New("reconciliation job is not active")
+	ErrReconcileCapacity         = errors.New("reconciliation admission capacity reached")
 )
 
 type ReconcileStatus string
@@ -94,6 +95,7 @@ type ReconcileExecutionRepository interface {
 		ReconcileJob,
 		[]CatalogEntry,
 	) (ReconcileCommitResult, error)
+	CompleteMissingDirectoryReconcile(context.Context, ReconcileJob) error
 	FailDirectoryReconcile(context.Context, ReconcileJob, string) error
 }
 
@@ -204,11 +206,18 @@ func (processor *ReconcileProcessor) Process(
 			return nil
 		},
 	)
-	if err != nil {
+	missing := errors.Is(err, ErrReconcileDirectoryMissing)
+	if err != nil && !missing {
 		return processor.fail(ctx, job, reconcileFailureCode(err), err)
 	}
 	if err := processor.reader.VerifyRoot(ctx, root, identity); err != nil {
 		return processor.fail(ctx, job, "source_changed", err)
+	}
+	if missing {
+		if err := processor.repository.CompleteMissingDirectoryReconcile(ctx, job); err != nil {
+			return processor.fail(ctx, job, reconcileFailureCode(err), err)
+		}
+		return nil
 	}
 	result, err := processor.repository.CommitDirectoryReconcile(ctx, job, entries)
 	if err != nil {

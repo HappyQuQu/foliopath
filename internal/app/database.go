@@ -280,6 +280,15 @@ func (service *databaseService) CommitDirectoryReconcile(
 	return service.store.CommitDirectoryReconcile(ctx, job, entries)
 }
 
+func (service *databaseService) CompleteMissingDirectoryReconcile(ctx context.Context, job scanner.ReconcileJob) error {
+	service.mutex.RLock()
+	defer service.mutex.RUnlock()
+	if service.store == nil {
+		return scanner.ErrDatabaseUnavailable
+	}
+	return service.store.CompleteMissingDirectoryReconcile(ctx, job)
+}
+
 func (service *databaseService) FailDirectoryReconcile(
 	ctx context.Context,
 	job scanner.ReconcileJob,

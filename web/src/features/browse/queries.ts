@@ -1,5 +1,4 @@
 import {
-  type InfiniteData,
   type QueryClient,
   infiniteQueryOptions,
   useInfiniteQuery,
@@ -13,7 +12,6 @@ import {
   type AssetPage,
   type AssetKind,
   type AssetSort,
-  type DirectoryPage,
   type SortOrder,
 } from "../../lib/api/catalog";
 import { folderOrders, type FolderOrder } from "./urlState";
@@ -91,9 +89,6 @@ export async function refreshCatalogScope(
     scope.order,
   );
 
-  if (scope.q) keepOnlyFirstPage<DirectoryPage>(queryClient, directoriesKey);
-  keepOnlyFirstPage<AssetPage>(queryClient, assetsKey);
-
   const keys = [
     directoriesKey,
     assetsKey,
@@ -121,7 +116,7 @@ export function directoryQueryOptions({
 }) {
   return infiniteQueryOptions({
     queryKey: catalogKeys.directories(libraryId, parentId, q, folders),
-    meta: { preservePagesOnRefresh: !q },
+    meta: { preservePagesOnRefresh: true },
     queryFn: ({ pageParam, signal }) =>
       listDirectories({
         ...folderOrders[folders],
@@ -162,6 +157,7 @@ export function useAssetsQuery({
   sort: AssetSort;
 }) {
   return useInfiniteQuery({
+    meta: { preservePagesOnRefresh: true },
     queryKey: catalogKeys.assets(
       libraryId,
       directoryId,
@@ -201,18 +197,4 @@ export function useDirectoryQuery(directoryId: string | undefined) {
     enabled: Boolean(directoryId),
     staleTime: 15_000,
   });
-}
-
-function keepOnlyFirstPage<Page>(
-  queryClient: QueryClient,
-  queryKey: readonly unknown[],
-): void {
-  queryClient.setQueryData<InfiniteData<Page, unknown>>(queryKey, (current) =>
-    current && current.pages.length > 1
-      ? {
-          pageParams: current.pageParams.slice(0, 1),
-          pages: current.pages.slice(0, 1),
-        }
-      : current,
-  );
 }

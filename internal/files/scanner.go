@@ -146,6 +146,9 @@ func (walker *ScanWalker) ReadDirectory(
 		allowedRelative = path.Join(relativeRoot, relativeDirectory)
 	}
 	directory, err := walker.root.OpenDir(allowedRelative)
+	if relativeDirectory != "" && errors.Is(err, fs.ErrNotExist) {
+		return scanner.ErrReconcileDirectoryMissing
+	}
 	if err != nil {
 		return scannerWalkError(err)
 	}

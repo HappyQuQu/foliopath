@@ -49,7 +49,7 @@ export async function refreshChangedCatalogQueries(
     queryClient.setQueriesData<unknown>(
       {
         queryKey,
-        // Infinite refetch rebuilds the cursor chain from page one before replacing the tree.
+        // Infinite refetch rebuilds the cursor chain from page one before replacing the visible collection.
         predicate: query => !query.meta?.preservePagesOnRefresh || !query.getObserversCount(),
       },
       (current: unknown) => {
