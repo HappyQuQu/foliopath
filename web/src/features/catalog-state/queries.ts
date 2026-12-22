@@ -47,7 +47,11 @@ export async function refreshChangedCatalogQueries(
 ) {
   for (const queryKey of queryKeys) {
     queryClient.setQueriesData<unknown>(
-      { queryKey },
+      {
+        queryKey,
+        // Infinite refetch rebuilds the cursor chain from page one before replacing the tree.
+        predicate: query => !query.meta?.preservePagesOnRefresh || !query.getObserversCount(),
+      },
       (current: unknown) => {
         // A prefix can contain both ordinary and infinite queries (for example
         // the global tag vocabulary and a library's single-page tag cloud).

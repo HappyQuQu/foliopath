@@ -120,6 +120,7 @@ func NormalizeRootScope(rootDirectoryID, selectedDirectoryID int64) (int64, erro
 }
 
 type Directory struct {
+	ModifiedAtNS        int64
 	ID                  int64
 	LibraryID           int64
 	ParentID            *int64
@@ -185,6 +186,7 @@ type Asset struct {
 }
 
 type DirectoryPosition struct {
+	ModifiedAtNS   int64
 	NaturalNameKey []byte
 	Name           string
 	ID             int64
@@ -202,6 +204,8 @@ type AssetPosition struct {
 }
 
 type DirectoryListParams struct {
+	Sort        SortField
+	Order       SortOrder
 	Scope       Scope
 	SearchTerms []string
 	After       *DirectoryPosition
@@ -310,6 +314,8 @@ func rootParentPath(relative string) string {
 }
 
 type DirectoryRequest struct {
+	Sort              SortField
+	Order             SortOrder
 	LibraryID         int64
 	ParentDirectoryID int64
 	SearchQuery       *string
@@ -413,7 +419,11 @@ func (service *Service) ListDirectories(
 			return DirectoryPage{}, err
 		}
 	}
-	fingerprint := directoryFingerprint(scope, searchTerms)
+	sortField, order, err := directoryOrder(request.Sort, request.Order)
+	if err != nil {
+		return DirectoryPage{}, err
+	}
+	fingerprint := directoryFingerprint(scope, searchTerms, sortField, order)
 	var after *DirectoryPosition
 	if request.Cursor != "" {
 		position, decodeErr := service.decodeDirectoryCursor(request.Cursor, scope.Generation, fingerprint)
@@ -423,6 +433,7 @@ func (service *Service) ListDirectories(
 		after = &position
 	}
 	items, err := service.repository.ListDirectoryPage(ctx, DirectoryListParams{
+		Sort: sortField, Order: order,
 		Scope:       scope,
 		SearchTerms: searchTerms,
 		After:       after,
@@ -437,6 +448,7 @@ func (service *Service) ListDirectories(
 	items = items[:limit]
 	last := items[len(items)-1]
 	next, err := service.encodeDirectoryCursor(scope.Generation, fingerprint, DirectoryPosition{
+		ModifiedAtNS:   last.ModifiedAtNS,
 		NaturalNameKey: last.NaturalNameKey,
 		Name:           last.Name,
 		ID:             last.ID,
@@ -859,9 +871,32 @@ type queryFingerprint struct {
 	Order            SortOrder      `json:"a,omitempty"`
 }
 
-func directoryFingerprint(scope Scope, terms []string) [sha256.Size]byte {
+func directoryOrder(field SortField, order SortOrder) (SortField, SortOrder, error) {
+	if field == SortDefault {
+		field = SortName
+	}
+	if field != SortName && field != SortModifiedAt {
+		return "", "", ErrInvalidQuery
+	}
+	if order == OrderDefault {
+		order = OrderAsc
+		if field == SortModifiedAt {
+			order = OrderDesc
+		}
+	}
+	if order != OrderAsc && order != OrderDesc {
+		return "", "", ErrInvalidQuery
+	}
+	return field, order, nil
+}
+
+func directoryFingerprint(scope Scope, terms []string, field SortField, order SortOrder) [sha256.Size]byte {
+	// Keep the original fingerprint for existing natural-order cursors.
+	if field == SortName && order == OrderAsc {
+		field, order = SortDefault, OrderDefault
+	}
 	return hashFingerprint(queryFingerprint{
-		Version: queryVersion, OrderVersion: directoryOrderV1,
+		Version: queryVersion, OrderVersion: directoryOrderV1, Sort: field, Order: order,
 		SearchProfile: searchProfileV1, Terms: terms,
 		LibraryID: scope.LibraryID, DirectoryID: scope.CanonicalDirectoryID,
 		Generation: scope.Generation,
@@ -889,12 +924,13 @@ func hashFingerprint(value queryFingerprint) [sha256.Size]byte {
 }
 
 type directoryCursor struct {
-	Version     int    `json:"v"`
-	Generation  int64  `json:"g"`
-	Fingerprint []byte `json:"f"`
-	Key         []byte `json:"k"`
-	Name        string `json:"n"`
-	ID          int64  `json:"i"`
+	ModifiedAtNS int64  `json:"m,omitempty"`
+	Version      int    `json:"v"`
+	Generation   int64  `json:"g"`
+	Fingerprint  []byte `json:"f"`
+	Key          []byte `json:"k"`
+	Name         string `json:"n"`
+	ID           int64  `json:"i"`
 }
 
 func (service *Service) encodeDirectoryCursor(
@@ -907,7 +943,8 @@ func (service *Service) encodeDirectoryCursor(
 		return "", errors.New("catalog repository returned an invalid directory position")
 	}
 	value, err := service.codec.Encode(directoryCursor{
-		Version: queryVersion, Generation: generation, Fingerprint: fingerprint[:],
+		ModifiedAtNS: position.ModifiedAtNS,
+		Version:      queryVersion, Generation: generation, Fingerprint: fingerprint[:],
 		Key: position.NaturalNameKey, Name: position.Name, ID: position.ID,
 	}, "foliopath:catalog-directories:v1")
 	if err != nil {
@@ -931,7 +968,7 @@ func (service *Service) decodeDirectoryCursor(
 		decoded.Name == "" || decoded.ID <= 0 {
 		return DirectoryPosition{}, ErrInvalidCursor
 	}
-	return DirectoryPosition{NaturalNameKey: decoded.Key, Name: decoded.Name, ID: decoded.ID}, nil
+	return DirectoryPosition{ModifiedAtNS: decoded.ModifiedAtNS, NaturalNameKey: decoded.Key, Name: decoded.Name, ID: decoded.ID}, nil
 }
 
 type assetCursor struct {

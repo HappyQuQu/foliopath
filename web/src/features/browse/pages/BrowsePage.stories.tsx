@@ -118,7 +118,7 @@ export const Default: Story = {};
 
 export const DirectoryActions: Story = {
   name: "Directory actions and context menu (synthetic contract fixtures)",
-  parameters: { docs: { description: { story: "Production navigation: use Actions to expand/collapse all, or right-click a directory for its own action. The tree loads and renders a bounded visible window. Deletion is disabled in these navigation-only fixtures; file management has separate accepted contract stories." } } },
+  parameters: { docs: { description: { story: "Production navigation: sort sibling folders by name or synthetic modification time. Use Actions to show or hide indent guides, expand/collapse all, or right-click a directory for its own action. The tree loads and renders a bounded visible window. Deletion is disabled in these navigation-only fixtures; file management has separate accepted contract stories." } } },
 };
 
 export const CollapsibleNavigationAndDock: Story = {
@@ -298,6 +298,11 @@ function storyFetch(originalFetch: typeof window.fetch, manyDirectories: boolean
         (item) => item.parentId === (parentId || "dir_root") &&
           (!q || item.name.toLocaleLowerCase().includes(q)),
       );
+      // Fixture order stands in for synthetic directory modification dates.
+      if (url.searchParams.get("sort") === "name") {
+        matches.sort((a, b) => a.name.localeCompare(b.name, "zh-CN", { numeric: true }));
+      }
+      if (url.searchParams.get("order") === "desc") matches.reverse();
       const start = Number(url.searchParams.get("cursor") ?? 0);
       return json({
         items: matches.slice(start, start + 16),

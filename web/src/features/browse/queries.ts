@@ -16,6 +16,7 @@ import {
   type DirectoryPage,
   type SortOrder,
 } from "../../lib/api/catalog";
+import { folderOrders, type FolderOrder } from "./urlState";
 import { mediaDerivedStatePending } from "../../lib/media/availability";
 
 export const pendingThumbnailRefreshMs = 2_500;
@@ -33,8 +34,8 @@ export function pendingThumbnailRefreshInterval(
 
 export const catalogKeys = {
   all: ["catalog"] as const,
-  directories: (libraryId: string, parentId: string | undefined, q: string) =>
-    ["catalog", "directories", libraryId, parentId ?? "root", q] as const,
+  directories: (libraryId: string, parentId: string | undefined, q: string, folders: FolderOrder = "name") =>
+    ["catalog", "directories", libraryId, parentId ?? "root", q, folders] as const,
   directory: (directoryId: string) =>
     ["catalog", "directory", directoryId] as const,
   assets: (
@@ -60,6 +61,7 @@ export const catalogKeys = {
 };
 
 export interface CatalogScope {
+  folders?: FolderOrder | undefined;
   directoryId?: string | undefined;
   kinds?: AssetKind[] | undefined;
   libraryId: string;
@@ -77,6 +79,7 @@ export async function refreshCatalogScope(
     scope.libraryId,
     scope.directoryId,
     scope.q,
+    scope.folders,
   );
   const assetsKey = catalogKeys.assets(
     scope.libraryId,
@@ -88,7 +91,7 @@ export async function refreshCatalogScope(
     scope.order,
   );
 
-  keepOnlyFirstPage<DirectoryPage>(queryClient, directoriesKey);
+  if (scope.q) keepOnlyFirstPage<DirectoryPage>(queryClient, directoriesKey);
   keepOnlyFirstPage<AssetPage>(queryClient, assetsKey);
 
   const keys = [
@@ -107,17 +110,21 @@ export function directoryQueryOptions({
   enabled = true,
   libraryId,
   parentId,
+  folders = "name",
   q = "",
 }: {
   enabled?: boolean;
   libraryId: string;
   parentId?: string | undefined;
+  folders?: FolderOrder | undefined;
   q?: string | undefined;
 }) {
   return infiniteQueryOptions({
-    queryKey: catalogKeys.directories(libraryId, parentId, q),
+    queryKey: catalogKeys.directories(libraryId, parentId, q, folders),
+    meta: { preservePagesOnRefresh: !q },
     queryFn: ({ pageParam, signal }) =>
       listDirectories({
+        ...folderOrders[folders],
         libraryId,
         signal,
         ...(parentId ? { parentId } : {}),

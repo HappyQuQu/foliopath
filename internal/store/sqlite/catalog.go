@@ -118,7 +118,7 @@ func (s *Store) ListDirectoryPage(
 		return []catalog.Directory{}, nil
 	}
 	query := `
-        SELECT id, library_id, parent_id, relative_path, name, natural_name_key,
+        SELECT id, library_id, parent_id, relative_path, name, natural_name_key, mtime_ns,
                direct_asset_count, recursive_asset_count,
                EXISTS(
                    SELECT 1 FROM visible_directories child
@@ -136,23 +136,24 @@ func (s *Store) ListDirectoryPage(
           AND instr(search_name_key, ?) > 0`
 		args = append(args, term)
 	}
-	if params.After != nil {
-		if params.After.ID <= 0 || params.After.Name == "" || len(params.After.NaturalNameKey) == 0 {
-			return nil, catalog.ErrInvalidCursor
-		}
-		query += `
-          AND (
-            natural_name_key > ?
-            OR (natural_name_key = ? AND name > ?)
-            OR (natural_name_key = ? AND name = ? AND id > ?)
-          )`
-		args = append(args,
-			params.After.NaturalNameKey,
-			params.After.NaturalNameKey, params.After.Name,
-			params.After.NaturalNameKey, params.After.Name, params.After.ID,
-		)
+	direction, comparison := " ASC", " > "
+	if params.Order == catalog.OrderDesc {
+		direction, comparison = " DESC", " < "
 	}
-	query += ` ORDER BY natural_name_key, name, id LIMIT ?`
+	if params.Sort == catalog.SortModifiedAt {
+		if after := params.After; after != nil {
+			query += " AND (mtime_ns, id)" + comparison + "(?, ?)"
+			args = append(args, after.ModifiedAtNS, after.ID)
+		}
+		query += " ORDER BY mtime_ns" + direction + ", id" + direction
+	} else {
+		if after := params.After; after != nil {
+			query += " AND (natural_name_key, name, id)" + comparison + "(?, ?, ?)"
+			args = append(args, after.NaturalNameKey, after.Name, after.ID)
+		}
+		query += " ORDER BY natural_name_key" + direction + ", name" + direction + ", id" + direction
+	}
+	query += " LIMIT ?"
 	args = append(args, params.Limit)
 
 	rows, err := s.db.QueryContext(ctx, query, args...)
@@ -168,7 +169,7 @@ func (s *Store) ListDirectoryPage(
 		var coverAssetID sql.NullInt64
 		if err := rows.Scan(
 			&item.ID, &item.LibraryID, &parentID, &item.RelativePath,
-			&item.Name, &item.NaturalNameKey, &item.DirectAssetCount,
+			&item.Name, &item.NaturalNameKey, &item.ModifiedAtNS, &item.DirectAssetCount,
 			&item.RecursiveAssetCount, &hasChildren, &item.ArchivePath, &item.ArchiveStatus, &coverAssetID,
 		); err != nil {
 			return nil, fmt.Errorf("read catalog directory: %w", err)

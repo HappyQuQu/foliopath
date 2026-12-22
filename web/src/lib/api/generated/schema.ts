@@ -1691,7 +1691,9 @@ export interface paths {
          *     preserved; one- and two-character terms are valid; punctuation and
          *     FTS syntax have no operator meaning.
          *
-         *     Results use `(naturalNameKey ASC, name ASC, id ASC)` keyset order.
+         *     Results use natural name (naturalNameKey, name, id) by default or
+         *     indexed directory modification time (mtime_ns, id). All keys follow
+         *     the selected direction. Changing sort or order invalidates the cursor.
          *     Cursors bind the library, normalized parent, normalized query terms,
          *     search profile, ordering version, and reliable catalog generation.
          *     Changing or clearing `q`, or advancing the reliable generation, makes
@@ -7559,6 +7561,11 @@ export interface operations {
                 cursor?: components["parameters"]["CursorParameter"];
                 /** @description Requested page size. Values above the maximum are rejected rather than silently producing an unbounded page. */
                 limit?: components["parameters"]["LimitParameter"];
+                /**
+                 * @description Explicit sort direction. When omitted, `name` uses ascending and
+                 *     `modifiedAt` and `size` use descending.
+                 */
+                order?: components["parameters"]["OrderParameter"];
                 /** @description Opaque parent directory ID. Omit it for the media-library root. */
                 parentId?: components["parameters"]["ParentDirectoryIDParameter"];
                 /**
@@ -7570,6 +7577,7 @@ export interface operations {
                  *     FTS syntax has no operator meaning.
                  */
                 q?: components["parameters"]["DirectorySearchQueryParameter"];
+                sort?: "name" | "modifiedAt";
             };
             header?: never;
             path: {
@@ -7580,7 +7588,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Direct children in natural-name ascending order with stable ID tie-breaker. */
+            /** @description Direct children in the requested order with stable ID tie-breaker. */
             200: {
                 headers: {
                     "X-Request-ID": components["headers"]["RequestID"];

@@ -1658,7 +1658,9 @@ paths:
         preserved; one- and two-character terms are valid; punctuation and
         FTS syntax have no operator meaning.
 
-        Results use `(naturalNameKey ASC, name ASC, id ASC)` keyset order.
+        Results use natural name (naturalNameKey, name, id) by default or
+        indexed directory modification time (mtime_ns, id). All keys follow
+        the selected direction. Changing sort or order invalidates the cursor.
         Cursors bind the library, normalized parent, normalized query terms,
         search profile, ordering version, and reliable catalog generation.
         Changing or clearing `q`, or advancing the reliable generation, makes
@@ -1667,7 +1669,7 @@ paths:
         is read from the Library resource, so an empty page alone is never
         proof that the filesystem is empty. The request never traverses the
         filesystem.
-      x-requirements: [FR-BRW-001, FR-BRW-005, FR-BRW-008, FR-BRW-009, FR-BRW-010]
+      x-requirements: [FR-BRW-001, FR-BRW-005, FR-BRW-008, FR-BRW-009, FR-BRW-010, FR-BRW-018]
       x-error-codes:
         '400': [invalid_request, invalid_cursor]
         '401': [authentication_required, session_expired]
@@ -1678,11 +1680,15 @@ paths:
         - $ref: '#/components/parameters/LibraryIDParameter'
         - $ref: '#/components/parameters/ParentDirectoryIDParameter'
         - $ref: '#/components/parameters/DirectorySearchQueryParameter'
+        - name: sort
+          in: query
+          schema: { type: string, enum: [name, modifiedAt], default: name }
+        - $ref: '#/components/parameters/OrderParameter'
         - $ref: '#/components/parameters/CursorParameter'
         - $ref: '#/components/parameters/LimitParameter'
       responses:
         '200':
-          description: Direct children in natural-name ascending order with stable ID tie-breaker.
+          description: Direct children in the requested order with stable ID tie-breaker.
           headers:
             X-Request-ID:
               $ref: '#/components/headers/RequestID'

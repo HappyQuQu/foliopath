@@ -239,18 +239,14 @@
   border: 0;
 }
 
-.treeLabel,
-.libraryLabel {
+.treeLabel {
   margin: 0 0 var(--space-2);
   color: var(--color-sidebar-text);
   font-size: var(--font-size-1);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.treeLabel {
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-4) 0;
 }
 
 .content h2,
@@ -377,7 +373,8 @@
 }
 
 .directoryNavigation {
-  padding: var(--space-5) var(--space-3) var(--space-4);
+  container: navigation / inline-size;
+  padding: var(--space-3) var(--space-2) var(--space-2);
   min-height: 0;
   display: flex;
   flex: 1;
@@ -387,16 +384,22 @@
 
 .libraryPicker {
   position: relative;
-  display: grid;
-  gap: var(--space-1);
-  margin: 0 var(--space-2) var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-border);
+  margin: 0 var(--space-2) var(--space-2);
 }
 
-.libraryLabel {
-  padding: 0 var(--space-1);
-  margin-bottom: 0;
+.libraryIcon {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.libraryTriggerCopy {
+  flex: 1;
+}
+
+.libraryTriggerCopy .libraryStatus {
+  margin: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .libraryTrigger {
@@ -465,7 +468,7 @@
 .libraryMenu {
   position: absolute;
   z-index: var(--layer-header);
-  top: calc(100% - var(--space-2));
+  top: calc(100% + var(--space-1));
   inset-inline: 0;
   max-height: min(24rem, 50dvh);
   overflow: auto;
@@ -524,6 +527,7 @@
 }
 
 .libraryStatusDot {
+  flex: none;
   width: 0.375rem;
   height: 0.375rem;
   border-radius: var(--radius-round);
@@ -551,9 +555,17 @@
   overflow: visible;
   display: grid;
   gap: var(--space-1);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-border);
+  margin-bottom: var(--space-2);
+}
+
+.directoryNavigation:has(.directoryTree) .quickAccess {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+
+.directoryNavigation:has(.directoryTree) .quickAccess .treeLink {
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  margin: 0;
 }
 
 .quickAccess .treeLink {
@@ -587,13 +599,48 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding-right: var(--space-3);
-  margin-bottom: var(--space-2);
+  padding-right: var(--space-2);
+  margin-bottom: var(--space-1);
+  border-top: var(--border-width) solid var(--color-border);
+  padding-top: var(--space-1);
 }
 
-.directoryTreeHeader p { margin: 0; }
+.directoryTreeHeader p { margin: 0 auto 0 0; white-space: nowrap; }
+.directoryTreeHeader button { white-space: nowrap; }
+.directoryTreeHeader button:first-of-type { padding-inline: var(--space-2); color: var(--color-text-muted); }
 .directoryTreeHeader button > span { display: flex; align-items: center; gap: var(--space-1); }
-.directoryTreeCanvas { position: relative; }
+@container navigation (max-width: 15rem) {
+  .libraryIcon, .folderSortLabel { display: none; }
+  .directoryTreeHeader { gap: var(--space-1); padding-right: 0; }
+  .directoryTreeHeader .treeLabel { padding-left: var(--space-2); }
+  .libraryTrigger { padding-inline: var(--space-2); gap: var(--space-1); }
+}
+
+.directoryTreeCanvas {
+  position: relative;
+  --tree-indent: var(--space-3);
+  --tree-toggle-size: 1.75rem;
+}
+
+.directoryTreeCanvas[data-guides] .directoryTreePosition::before,
+.directoryTreeCanvas[data-guides] .directoryTreePosition::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  left: calc(var(--tree-toggle-size) / 2);
+  width: calc(var(--tree-depth) * var(--tree-indent));
+  height: 50%;
+  background: repeating-linear-gradient(to right,
+    var(--color-border-strong) 0 var(--border-width),
+    transparent var(--border-width) var(--tree-indent));
+}
+
+/* End a branch at the middle of its last row, even across virtual windows. */
+.directoryTreeCanvas[data-guides] .directoryTreePosition::after {
+  bottom: 0;
+  width: calc(min(var(--tree-depth), var(--next-depth)) * var(--tree-indent));
+}
+
 .directoryTreePosition { position: absolute; top: 0; left: 0; width: 100%; }
 .directoryTreePosition .treeRow { min-height: var(--size-control-sm); }
 .treeRow.directoryTreeLoad { display: grid; justify-items: start; }
@@ -601,21 +648,34 @@
 .treeRow {
   display: flex;
   align-items: center;
-  padding-left: calc(var(--tree-depth) * var(--space-5));
+  padding-left: calc(var(--tree-depth) * var(--tree-indent));
+}
+
+.directoryTree .treeLink {
+  gap: var(--space-2);
+  padding-inline: var(--space-1) var(--space-2);
+}
+
+.directoryTree .treeLinkCurrent {
+  font-weight: 600;
+}
+
+.directoryTree .treeLinkCurrent > svg {
+  color: var(--color-accent);
 }
 
 .treeToggle {
-  width: 1.75rem;
-  min-width: 1.75rem;
-  height: 1.75rem;
+  width: var(--tree-toggle-size);
+  min-width: var(--tree-toggle-size);
+  height: var(--tree-toggle-size);
   border-color: transparent;
   background: transparent;
 }
 
 .treeToggleStatic {
-  width: 1.75rem;
-  min-width: 1.75rem;
-  height: 1.75rem;
+  width: var(--tree-toggle-size);
+  min-width: var(--tree-toggle-size);
+  height: var(--tree-toggle-size);
   display: grid;
   place-items: center;
   color: var(--color-text-tertiary);
@@ -627,8 +687,8 @@
 }
 
 .treeSpacer {
-  width: 1.75rem;
-  min-width: 1.75rem;
+  width: var(--tree-toggle-size);
+  min-width: var(--tree-toggle-size);
 }
 
 .treeLink {
@@ -842,7 +902,6 @@
 .libraryOptionCopy { gap: var(--space-1); }
 
 .directoryNavigation[data-detail-layout="fill"] { padding-top: var(--space-3); padding-bottom: var(--space-2); }
-.directoryNavigation[data-detail-layout="fill"] .libraryPicker { margin-bottom: var(--space-2); padding-bottom: var(--space-2); }
 .directoryNavigation[data-detail-layout="fill"] .treeLabel { margin-bottom: var(--space-1); }
 .directoryNavigation[data-detail-layout="fill"] .quickAccess { gap: 0; margin-bottom: 0; padding-bottom: var(--space-2); border-bottom: 0; }
 .directoryNavigation[data-detail-layout="fill"] .quickAccess .treeLink { min-height: var(--size-control-sm); }

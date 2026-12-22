@@ -4,7 +4,16 @@ import { paths } from "../../routes/paths";
 
 export type BrowseKind = "all" | "image" | "video";
 
+export const folderOrders = {
+  name: { sort: "name", order: "asc" },
+  nameDesc: { sort: "name", order: "desc" },
+  newest: { sort: "modifiedAt", order: "desc" },
+  oldest: { sort: "modifiedAt", order: "asc" },
+} as const;
+export type FolderOrder = keyof typeof folderOrders;
+
 export interface BrowseUrlState {
+  folders?: FolderOrder | undefined;
   allMedia?: true;
   kind: BrowseKind;
   order: SortOrder;
@@ -30,6 +39,7 @@ export function parseBrowseUrlState(
   search: URLSearchParams,
   mediaSort: MediaSortPreference = "contextual",
 ): BrowseUrlState {
+  const folders = search.get("folders");
   const allMedia = search.get("view") === "all";
   const recursive = allMedia || search.get("recursive") === "1";
   const q = search.get("q")?.trim() ?? "";
@@ -51,6 +61,7 @@ export function parseBrowseUrlState(
           : "desc"
         : defaults.order;
   return {
+    ...(folders === "nameDesc" || folders === "newest" || folders === "oldest" ? { folders } : {}),
     ...(allMedia ? { allMedia: true as const } : {}),
     kind,
     order,
@@ -63,6 +74,7 @@ export function parseBrowseUrlState(
 export function serializeBrowseUrlState(state: BrowseUrlState): string {
   const search = new URLSearchParams();
   const defaults = defaultBrowseUrlState(state.recursive, state.q);
+  if (state.folders && state.folders !== "name") search.set("folders", state.folders);
   if (state.recursive) search.set("recursive", "1");
   if (state.allMedia) search.set("view", "all");
   if (state.q) search.set("q", state.q);
@@ -82,6 +94,7 @@ export function browseUrl(
   const search = serializeBrowseUrlState(
     directoryId && state.allMedia
       ? {
+          folders: state.folders,
           order: state.order,
           recursive: state.recursive,
           sort: state.sort,

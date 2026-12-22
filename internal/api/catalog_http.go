@@ -379,12 +379,17 @@ func parseDirectoryListQuery(raw string) (catalog.DirectoryRequest, error) {
 		return catalog.DirectoryRequest{}, catalog.ErrInvalidQuery
 	}
 	for key, entries := range values {
-		if (key != "parentId" && key != "q" && key != "cursor" && key != "limit") ||
+		if (key != "parentId" && key != "sort" && key != "order" && key != "q" && key != "cursor" && key != "limit") ||
 			len(entries) != 1 {
 			return catalog.DirectoryRequest{}, catalog.ErrInvalidQuery
 		}
 	}
 	var request catalog.DirectoryRequest
+	if values.Has("sort") && values.Get("sort") == "" || values.Has("order") && values.Get("order") == "" {
+		return request, catalog.ErrInvalidQuery
+	}
+	request.Sort = catalog.SortField(values.Get("sort"))
+	request.Order = catalog.SortOrder(values.Get("order"))
 	if value, ok := values["parentId"]; ok {
 		request.ParentDirectoryID, err = parseResourceID(value[0], "dir_")
 		if err != nil {

@@ -32,6 +32,7 @@ interface Preferences {
   previewWidth?: number;
   sidebarWidth?: number;
   quickAccessExpanded?: boolean;
+  directoryGuides?: boolean;
   theme?: ThemePreference;
 }
 
@@ -270,4 +271,12 @@ export function readQuickAccessExpandedPreference(): boolean {
 
 export function writeQuickAccessExpandedPreference(quickAccessExpanded: boolean): void {
   writePreferences({ ...readPreferences(), quickAccessExpanded });
+}
+
+export function readDirectoryGuidesPreference(): boolean {
+  return readPreferences().directoryGuides !== false;
+}
+
+export function writeDirectoryGuidesPreference(directoryGuides: boolean): void {
+  writePreferences({ ...readPreferences(), directoryGuides });
 }

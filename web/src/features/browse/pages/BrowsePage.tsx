@@ -14,6 +14,7 @@ import {
   House,
   Heart,
   ImageSquare,
+  Stack,
   SquaresFour,
   MagnifyingGlass,
   Square,
@@ -158,6 +159,7 @@ export function BrowsePage({
   const librariesQuery = useLibrariesQuery();
   const libraryQuery = useLibraryQuery(libraryId);
   const childrenQuery = useDirectoriesQuery({
+    folders: browseState.folders,
     libraryId,
     parentId: directoryId,
     q: browseState.q,
@@ -340,6 +342,7 @@ export function BrowsePage({
   const refreshCurrentScope = useCallback(async () => {
     await Promise.all([
       refreshCatalogScope(queryClient, {
+        folders: browseState.folders,
         directoryId,
         kinds: browseKinds,
         libraryId,
@@ -352,6 +355,7 @@ export function BrowsePage({
     ]);
   }, [
     browseKinds,
+    browseState.folders,
     browseState.order,
     browseState.q,
     browseState.recursive,
@@ -397,7 +401,7 @@ export function BrowsePage({
   ]);
 
   function updateBrowseState(nextState: BrowseUrlState) {
-    setSearchParams(serializeBrowseUrlState(nextState));
+    setSearchParams(serializeBrowseUrlState({ folders: browseState.folders, ...nextState }));
   }
 
   function updateMediaLayout(nextLayout: MediaCollectionLayout) {
@@ -1266,6 +1270,7 @@ export function DirectoryNavigation({
   const [libraryMenuOpen, setLibraryMenuOpen] = useState(false);
   const [quickAccessExpanded, setQuickAccessExpanded] = useState(readQuickAccessExpandedPreference);
   const quickAccessId = useId();
+  const libraryStatusId = useId();
   const libraryPickerRef = useRef<HTMLDivElement>(null);
   const libraryTriggerRef = useRef<HTMLButtonElement>(null);
   const libraryOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -1364,9 +1369,9 @@ export function DirectoryNavigation({
         }}
         ref={libraryPickerRef}
       >
-        <span className={styles.libraryLabel}>{t("browse.library")}</span>
         <button
           aria-controls="library-picker-options"
+          aria-describedby={libraryId ? libraryStatusId : undefined}
           aria-expanded={libraryMenuOpen}
           aria-haspopup="listbox"
           aria-label={`${t("browse.library")}：${currentLibraryLabel}`}
@@ -1390,8 +1395,22 @@ export function DirectoryNavigation({
           ref={libraryTriggerRef}
           type="button"
         >
+          <Stack className={styles.libraryIcon} aria-hidden="true" size={24} weight="duotone" />
           <span className={styles.libraryTriggerCopy}>
             <strong>{currentLibraryLabel}</strong>
+            {libraryId && <span id={libraryStatusId} className={styles.libraryStatus}>
+              <span
+                className={styles.libraryStatusDot}
+                data-status={currentLibrary?.status}
+              />
+              {currentStatusLabel}
+              {currentLibrary
+                ? ` · ${t("browse.mediaCount").replace(
+                    "{count}",
+                    String(currentLibrary.assetCount),
+                  )}`
+                : ""}
+            </span>}
           </span>
           <CaretDown
             aria-hidden="true"
@@ -1401,19 +1420,6 @@ export function DirectoryNavigation({
             weight="bold"
           />
         </button>
-        {libraryId && <span className={styles.libraryStatus}>
-          <span
-            className={styles.libraryStatusDot}
-            data-status={currentLibrary?.status}
-          />
-          {currentStatusLabel}
-          {currentLibrary
-            ? ` · ${t("browse.mediaCount").replace(
-                "{count}",
-                String(currentLibrary.assetCount),
-              )}`
-            : ""}
-        </span>}
         {libraryMenuOpen && (
           <div
             aria-label={t("browse.library")}
@@ -1511,6 +1517,7 @@ export function DirectoryNavigation({
           className={`${styles.treeLink} ${styles.treeAllMedia} ${allMediaSelected ? styles.treeLinkCurrent : ""}`}
           to={libraryId ? browseUrl(libraryId, undefined, {
             ...defaultBrowseUrlState(true),
+            folders: browseState.folders,
             allMedia: true,
           }) : paths.root}
         >

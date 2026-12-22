@@ -1,5 +1,7 @@
 export const contextSidebarZh = {
   "context.directoryActions": "操作",
+  "context.showGuides": "显示层级线",
+  "context.hideGuides": "隐藏层级线",
   "context.expandAllDirectories": "全部展开",
   "context.collapseAllDirectories": "全部收起",
   "context.expandBranch": "展开此文件夹",
@@ -24,6 +26,8 @@ export const contextSidebarZh = {
 } as const;
 export const contextSidebarEn: Record<keyof typeof contextSidebarZh, string> = {
   "context.directoryActions": "Actions",
+  "context.showGuides": "Show indent guides",
+  "context.hideGuides": "Hide indent guides",
   "context.expandAllDirectories": "Expand all",
   "context.collapseAllDirectories": "Collapse all",
   "context.expandBranch": "Expand this folder",

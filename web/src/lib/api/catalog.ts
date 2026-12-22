@@ -401,6 +401,8 @@ export async function listDirectories({
   libraryId,
   limit = 50,
   parentId,
+  sort,
+  order,
   q,
   signal,
 }: {
@@ -408,6 +410,8 @@ export async function listDirectories({
   libraryId: string;
   limit?: number;
   parentId?: string;
+  sort?: "name" | "modifiedAt";
+  order?: SortOrder;
   q?: string;
   signal?: AbortSignal;
 }): Promise<DirectoryPage> {
@@ -420,6 +424,8 @@ export async function listDirectories({
           path: { libraryId },
           query: {
             limit,
+            ...(sort ? { sort } : {}),
+            ...(order ? { order } : {}),
             ...(cursor ? { cursor } : {}),
             ...(parentId ? { parentId } : {}),
             ...(q ? { q } : {}),
