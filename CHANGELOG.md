@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.2](https://github.com/HappyQuQu/foliopath/compare/v1.11.1...v1.11.2) (2026-12-23)
+
+
+### 🐛 修复
+
+* 删除任务提交成功后自动关闭确认框 ([25d70f7](https://github.com/HappyQuQu/foliopath/commit/25d70f78b17486178422983a7b9cea860c4c652d))
+
 ## [1.11.1](https://github.com/HappyQuQu/foliopath/compare/v1.11.0...v1.11.1) (2026-12-22)
 
 
