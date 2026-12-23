@@ -70,6 +70,7 @@ export const AcceptedTask: Story = {
     const submit = await body.findByRole("button", { name: /^(永久删除|Delete permanently)$/ });
     await waitFor(() => expect(submit).toBeEnabled());
     await userEvent.click(submit);
-    await expect(await body.findByRole("button", { name: /^(查看文件任务|View file tasks)$/ })).toBeVisible();
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+    await expect(await body.findByText(/文件任务已提交|File task submitted/)).toBeVisible();
   },
 };
